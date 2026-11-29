@@ -12,7 +12,10 @@ app.get("/", (req, res) => {
 });
 
 app.get("/health", (req, res) => {
-  res.json({ status: "ok", message: "Server is healthy" });
+  res.json({
+    status: "ok",
+    message: "Server is healthy"
+  });
 });
 
 app.post("/api/ask", async (req, res) => {
@@ -26,10 +29,10 @@ app.post("/api/ask", async (req, res) => {
     }
 
     const message =
-  req.body?.message ||
-  req.body?.prompt ||
-  req.body?.text ||
-  "";
+      req.body?.message ||
+      req.body?.prompt ||
+      req.body?.text ||
+      "";
 
     if (typeof message !== "string" || !message.trim()) {
       return res.status(400).json({
@@ -63,16 +66,16 @@ app.post("/api/ask", async (req, res) => {
 
     const data = await response.json();
 
-if (!response.ok) {
-  console.error("Gemini API error:", response.status, data);
+    if (!response.ok) {
+      console.error("Gemini API error:", data);
 
-  return res.status(502).json({
-    error: "AI service request failed",
-    status: response.status,
-    details: data.error?.message || "Unknown Gemini API error"
-  });
-}
-    
+      return res.status(502).json({
+        error: "AI service request failed",
+        status: response.status,
+        details: data.error?.message || "Unknown Gemini error"
+      });
+    }
+
     const answer = data.candidates?.[0]?.content?.parts
       ?.map(part => part.text || "")
       .join("")
@@ -84,16 +87,17 @@ if (!response.ok) {
       });
     }
 
-    res.json({ answer });
+    return res.json({ answer });
 
- } catch (error) {
-  console.error("AI request failed:", error);
+  } catch (error) {
+    console.error("AI request failed:", error);
 
-  res.status(500).json({
-    error: "Could not process AI request",
-    details: error.message
-  });
-}
+    return res.status(500).json({
+      error: "Could not process AI request",
+      details: error.message
+    });
+  }
+});
 
 const PORT = process.env.PORT || 3000;
 
