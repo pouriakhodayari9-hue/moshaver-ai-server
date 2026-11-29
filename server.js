@@ -63,15 +63,16 @@ app.post("/api/ask", async (req, res) => {
 
     const data = await response.json();
 
-    if (!response.ok) {
-      console.error("Gemini API error:", response.status);
+if (!response.ok) {
+  console.error("Gemini API error:", response.status, data);
 
-      return res.status(502).json({
-        error: "AI service request failed",
-        status: response.status
-      });
-    }
-
+  return res.status(502).json({
+    error: "AI service request failed",
+    status: response.status,
+    details: data.error?.message || "Unknown Gemini API error"
+  });
+}
+    
     const answer = data.candidates?.[0]?.content?.parts
       ?.map(part => part.text || "")
       .join("")
