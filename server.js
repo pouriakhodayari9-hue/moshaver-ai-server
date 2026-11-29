@@ -1,24 +1,97 @@
+
 const express = require("express");
 const cors = require("cors");
 
 const app = express();
 
 app.use(cors());
-app.use(express.json({ limit: "2mb" }));
+app.use(express.json({ limit: "1mb" }));
 
 app.get("/", (req, res) => {
   res.send("AI Server is running!");
 });
 
 app.get("/health", (req, res) => {
-  res.json({
-    status: "ok",
-    message: "Server is healthy"
-  });
+  res.json({ status: "ok", message: "Server is healthy" });
+});
+
+app.post("/api/ask", async (req, res) => {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY;
+
+    if (!apiKey) {
+      return res.status(500).json({
+        error: "Gemini API key is not configured"
+      });
+    }
+
+    const { message } = req.body || {};
+
+    if (typeof message !== "string" || !message.trim()) {
+      return res.status(400).json({
+        error: "Please provide a message"
+      });
+    }
+
+    if (message.length > 6000) {
+      return res.status(400).json({
+        error: "Message is too long"
+      });
+    }
+
+    const response = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          contents: [{
+            role: "user",
+            parts: [{ text: message.trim() }]
+          }]
+        }),
+        signal: AbortSignal.timeout(60000)
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error("Gemini API error:", response.status);
+
+      return res.status(502).json({
+        error: "AI service request failed",
+        status: response.status
+      });
+    }
+
+    const answer = data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "")
+      .join("")
+      .trim();
+
+    if (!answer) {
+      return res.status(502).json({
+        error: "AI returned an empty response"
+      });
+    }
+
+    res.json({ answer });
+
+  } catch (error) {
+    console.error("AI request failed:", error.message);
+
+    res.status(500).json({
+      error: "Could not process AI request"
+    });
+  }
 });
 
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
-  console.log("Server running on port " + PORT);
+  console.log("AI Server running on port " + PORT);
 });
