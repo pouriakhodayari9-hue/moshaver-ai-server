@@ -86,14 +86,14 @@ if (!response.ok) {
 
     res.json({ answer });
 
-  } catch (error) {
-    console.error("AI request failed:", error.message);
+ } catch (error) {
+  console.error("AI request failed:", error);
 
-    res.status(500).json({
-      error: "Could not process AI request"
-    });
-  }
-});
+  res.status(500).json({
+    error: "Could not process AI request",
+    details: error.message
+  });
+}
 
 const PORT = process.env.PORT || 3000;
 
