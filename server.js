@@ -25,7 +25,11 @@ app.post("/api/ask", async (req, res) => {
       });
     }
 
-    const { message } = req.body || {};
+    const message =
+  req.body?.message ||
+  req.body?.prompt ||
+  req.body?.text ||
+  "";
 
     if (typeof message !== "string" || !message.trim()) {
       return res.status(400).json({
